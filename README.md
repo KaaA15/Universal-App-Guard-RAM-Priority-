@@ -11,7 +11,6 @@ Modul KernelSU / KernelSU Next untuk Android 15–17 yang mengatur prioritas apl
 ## Kompatibilitas
 - **Root manager:** KernelSU / KernelSU Next.
 - **OS:** Android 15–17.
-- **Catatan:** Hasil tiap perangkat bisa berbeda tergantung skin/ROM dan kebijakan *thermal/LMKD*.
 
 ## Instalasi
 1. Buka menu **Releases** dan unduh file `.zip` versi terbaru (misalnya `v1.2.0`).
