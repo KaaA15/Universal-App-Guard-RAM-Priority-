@@ -1,6 +1,6 @@
 id=universal_app_guard
 name=Universal App Guard (RAM & Priority)
-version=v1.0.0
+version=v1.2.0
 versionCode=3
 author=Kaa
 description=Kontrol aplikasi aktif & sistem (termasuk GMS), fitur rekomendasi pembatasan otomatis, prioritas foreground, dan standby bucket aman untuk Android 15-17 via WebUI KernelSU / KernelSU Next.
