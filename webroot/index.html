@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Universal App Guard v1.2.0</title>
+  <style>
+    :root{--bg:#0d0f14;--card:#151922;--line:#242b3a;--txt:#eef2f7;--mut:#8d97ad;--acc:#6ea8fe;--warn:#f59f00;--sys:#c084fc;--ok:#34d399;--err:#f87171}
+    *{box-sizing:border-box;font-family:system-ui,-apple-system,sans-serif}
+    body{margin:0;background:var(--bg);color:var(--txt);padding:16px;padding-bottom:36px}
+    .top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+    h1{font-size:18px;margin:0}
+    .sub{font-size:12px;color:var(--mut)}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+    .row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0}
+    .devgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .devitem{background:#0f131b;border:1px solid var(--line);border-radius:12px;padding:10px}
+    .devlbl{font-size:11px;color:var(--mut);margin-bottom:2px}
+    .devval{font-size:13px;font-weight:600;word-break:break-word}
+    input[type="text"], input:not([type]){width:100%;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:#0f131b;color:var(--txt);margin-bottom:10px}
+    .pill{display:inline-flex;gap:6px;align-items:center;font-size:12px;padding:6px 10px;border-radius:999px;background:#1d2433;color:var(--acc);white-space:nowrap}
+    .tabs{display:flex;gap:6px;margin-bottom:10px;overflow-x:auto}
+    .tab{border:1px solid var(--line);background:#151922;color:var(--mut);padding:8px 12px;border-radius:10px;font-size:12px;cursor:pointer;white-space:nowrap}
+    .tab.active{background:var(--acc);color:#09101d;border-color:var(--acc);font-weight:700}
+    .rec-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#1a2232;border:1px solid #2b3954;border-radius:12px;padding:10px 12px;margin-bottom:10px}
+    .rec-btn{background:var(--ok);color:#062118;border:none;font-weight:700;padding:7px 12px;border-radius:10px;font-size:12px;cursor:pointer;white-space:nowrap}
+    .app{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line)}
+    .app:first-child{border-top:none}
+    .pkg{font-size:13px;font-weight:600;word-break:break-all}
+    .badge{font-size:11px;color:var(--mut);margin-top:2px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+    .tag{font-size:10px;padding:2px 6px;border-radius:6px;background:#1e2638;color:var(--mut)}
+    .tag.sys{background:rgba(192,132,252,.16);color:var(--sys)}
+    .tag.gms{background:rgba(245,159,0,.18);color:var(--warn)}
+    .tag.rec{background:rgba(52,211,153,.16);color:var(--ok)}
+    .tag.lock{background:rgba(248,113,113,.16);color:var(--err)}
+    .btns{display:flex;gap:6px;flex-shrink:0}
+    button{border:1px solid var(--line);background:#1b2130;color:var(--txt);padding:6px 10px;border-radius:10px;font-size:12px;cursor:pointer}
+    button.active{background:var(--acc);color:#09101d;border-color:var(--acc);font-weight:700}
+    button.warn.active{background:var(--warn);color:#141005;border-color:var(--warn);font-weight:700}
+    button:disabled{opacity:.45;cursor:not-allowed}
+  </style>
+</head>
+<body>
+  <div class="top">
+    <div>
+      <h1>Universal App Guard <span class="sub">v1.2.0</span></h1>
+      <div class="sub" id="fgInfo">Foreground: memuat...</div>
+    </div>
+    <span class="pill" id="memInfo">RAM: -</span>
+  </div>
+
+  <div class="card">
+    <div class="devgrid">
+      <div class="devitem">
+        <div class="devlbl">Nama HP</div>
+        <div class="devval" id="devName">-</div>
+      </div>
+      <div class="devitem">
+        <div class="devlbl">Codename</div>
+        <div class="devval" id="devCode">-</div>
+      </div>
+      <div class="devitem" style="grid-column:1 / -1">
+        <div class="devlbl">Versi Android</div>
+        <div class="devval" id="devAndroid">-</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row"><span>Aktifkan Guard</span><input id="tglEnable" type="checkbox"></div>
+    <div class="row"><span>Prioritas Aplikasi Aktif</span><input id="tglFg" type="checkbox"></div>
+    <div class="row"><span>Auto Standby Bucket (Rare)</span><input id="tglBucket" type="checkbox"></div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="rec">Rekomendasi (<span id="cntRec">0</span>)</button>
+    <button class="tab" data-tab="user">User (<span id="cntUser">0</span>)</button>
+    <button class="tab" data-tab="sys">Sistem & GMS (<span id="cntSys">0</span>)</button>
+    <button class="tab" data-tab="restricted">Dibatasi (<span id="cntRest">0</span>)</button>
+  </div>
+
+  <div id="recBar" class="rec-bar" style="display:none">
+    <div>
+      <div style="font-size:13px;font-weight:600">Terapkan Semua Rekomendasi</div>
+      <div class="sub">Hanya membatasi aplikasi sosmed/e-commerce/game & sistem opsional.</div>
+    </div>
+    <button class="rec-btn" id="btnApplyRec">Terapkan</button>
+  </div>
+
+  <input id="search" placeholder="Cari package name (mis. com.google.android.gms)..." />
+  <div class="card" id="list">Memuat daftar aplikasi...</div>
+
+  <script>
+    const DIR = "/data/adb/universal_app_guard";
+    let restricted = new Set();
+    let priority = new Set();
+    let userPkgs = new Set();
+    let sysPkgs = new Set();
+    let allPkgs = [];
+    let activeTab = "rec";
+
+    // Pola rekomendasi aplikasi yang aman/umum dibatasi untuk hemat RAM & baterai
+    const REC_RULES = [
+      { re: /^(com\.google\.android\.gms)$/, reason: "GMS (Hemat baterai tinggi; hati-hati notif/sync bisa telat)" },
+      { re: /^(com\.google\.android\.youtube|app\.revanced\.android\.youtube|com\.ss\.android\.ugc\.trill|com\.zhiliaoapp\.musically|com\.instagram\.android|com\.facebook\.katana|com\.facebook\.orca|com\.facebook\.appmanager|com\.facebook\.services|com\.facebook\.system|com\.twitter\.android|com\.snapchat\.android|com\.pinterest|com\.reddit\.frontpage)$/, reason: "Sosmed/Video (rakus background & prefetch)" },
+      { re: /^(com\.shopee\.id|com\.tokopedia\.tkpd|com\.lazada\.android|com\.bukalapak\.android|blibli\.mobile\.commerce|com\.alibaba\.aliexpresshd|com\.amazon\.mShop)/, reason: "E-commerce (tracker & push promo)" },
+      { re: /^(com\.google\.android\.apps\.wellbeing|com\.google\.android\.feedback|com\.google\.android\.printservice\.recommendation|com\.google\.android\.tts|com\.google\.android\.apps\.tachyon|com\.google\.android\.apps\.magazines|com\.google\.android\.videos|com\.google\.android\.music|com\.google\.android\.apps\.books)$/, reason: "Sistem Google opsional (jarang dipakai)" },
+      { re: /^(com\.miui\.analytics|com\.miui\.msa\.global|com\.miui\.daemon|com\.xiaomi\.mipicks|com\.heytap\.market|com\.heytap\.pictorial|com\.oplus\.statistics\.rom|com\.coloros\.assistantscreen|com\.samsung\.android\.bixby|com\.samsung\.android\.game\.gamehome|com\.samsung\.android\.rubin\.app)$/, reason: "Analitik/bloatware OEM" },
+      { re: /^(com\.lemon\.lvoverseas|com\.adobe\.lrmobile|com\.netflix\.mediaclient|com\.spotify\.music|tv\.twitch\.android\.app|com\.mobile\.legends|com\.tencent\.ig|com\.garena\.game\.codm|com\.dts\.freefireth|com\.HoYoverse\.|com\.miHoYo\.)/, reason: "Game/Media/Editor berat saat background" }
+    ];
+
+    function runShell(cmd) {
+      return new Promise((resolve) => {
+        if (window.ksu && typeof window.ksu.exec === "function") {
+          const cb = "cb_" + Math.random().toString(36).slice(2);
+          window[cb] = (code, stdout, stderr) => {
+            delete window[cb];
+            resolve({ code, stdout: stdout || "", stderr: stderr || "" });
+          };
+          window.ksu.exec(cmd, "{}", cb);
+        } else {
+          resolve({ code: 0, stdout: "", stderr: "" });
+        }
+      });
+    }
+
+    function isCoreLocked(pkg) {
+      return /^(android|com\.android\.systemui|com\.android\.phone|com\.android\.settings|com\.android\.server\.telecom|com\.android\.shell|com\.android\.providers\.settings|com\.google\.android\.inputmethod)/.test(pkg);
+    }
+
+    function isGms(pkg) {
+      return /^(com\.google\.android\.gms|com\.google\.android\.gsf)/.test(pkg);
+    }
+
+    function getRecReason(pkg) {
+      for (const r of REC_RULES) {
+        if (r.re.test(pkg)) return r.reason;
+      }
+      return null;
+    }
+
+    async function saveSettings() {
+      const e = document.getElementById("tglEnable").checked ? 1 : 0;
+      const f = document.getElementById("tglFg").checked ? 1 : 0;
+      const b = document.getElementById("tglBucket").checked ? 1 : 0;
+      await runShell(`printf "ENABLED=%s\nPRIORITIZE_FG=%s\nAUTO_BUCKET=%s\nALLOW_SYSTEM_RESTRICT=1\nINTERVAL=6\n" ${e} ${f} ${b} > ${DIR}/settings.conf`);
+    }
+
+    async function saveLists() {
+      const r = [...restricted].join("\n");
+      const p = [...priority].join("\n");
+      await runShell(`printf "%s\n" "${r}" > ${DIR}/restricted.list; printf "%s\n" "${p}" > ${DIR}/priority.list`);
+    }
+
+    function getTabPackages() {
+      if (activeTab === "rec") return allPkgs.filter(p => getRecReason(p) && !isCoreLocked(p));
+      if (activeTab === "user") return [...userPkgs].sort();
+      if (activeTab === "sys") return [...sysPkgs].sort();
+      if (activeTab === "restricted") return [...restricted].sort();
+      return allPkgs;
+    }
+
+    function updateCounts() {
+      document.getElementById("cntRec").textContent = allPkgs.filter(p => getRecReason(p) && !isCoreLocked(p)).length;
+      document.getElementById("cntUser").textContent = userPkgs.size;
+      document.getElementById("cntSys").textContent = sysPkgs.size;
+      document.getElementById("cntRest").textContent = restricted.size;
+      document.getElementById("recBar").style.display = activeTab === "rec" ? "flex" : "none";
+    }
+
+    function render() {
+      updateCounts();
+      const q = document.getElementById("search").value.toLowerCase().trim();
+      const box = document.getElementById("list");
+      const filtered = getTabPackages().filter(p => p.includes(q)).slice(0, 150);
+
+      box.innerHTML = filtered.map(pkg => {
+        const locked = isCoreLocked(pkg);
+        const sys = sysPkgs.has(pkg);
+        const gms = isGms(pkg);
+        const reason = getRecReason(pkg);
+        const isR = restricted.has(pkg);
+        const isP = priority.has(pkg);
+        const statusText = locked ? "Inti Sistem Terkunci" : (isR ? "Dibatasi (Rare)" : (isP ? "Prioritas" : "Normal"));
+
+        return `
+          <div class="app">
+            <div style="min-width:0">
+              <div class="pkg">${pkg}</div>
+              <div class="badge">
+                <span>${statusText}</span>
+                ${locked ? '<span class="tag lock">Locked</span>' : ''}
+                ${gms ? '<span class="tag gms">GMS</span>' : (sys ? '<span class="tag sys">Sistem</span>' : '')}
+                ${reason ? `<span class="tag rec">Rekomendasi</span>` : ''}
+              </div>
+              ${reason ? `<div class="sub" style="margin-top:3px">${reason}</div>` : ''}
+            </div>
+            <div class="btns">
+              <button class="${isP ? "active" : ""}" onclick="togglePkg('${pkg}','p')">Pri</button>
+              <button class="warn ${isR ? "active" : ""}" ${locked ? "disabled" : ""} onclick="togglePkg('${pkg}','r')">Batasi</button>
+            </div>
+          </div>`;
+      }).join("") || "<div class='sub'>Tidak ada paket yang cocok.</div>";
+    }
+
+    window.togglePkg = async (pkg, mode) => {
+      if (mode === "r") {
+        if (isCoreLocked(pkg)) return;
+        restricted.has(pkg) ? restricted.delete(pkg) : restricted.add(pkg);
+        priority.delete(pkg);
+      } else {
+        priority.has(pkg) ? priority.delete(pkg) : priority.add(pkg);
+        restricted.delete(pkg);
+      }
+      await saveLists();
+      render();
+    };
+
+    document.getElementById("btnApplyRec").addEventListener("click", async () => {
+      const recs = allPkgs.filter(p => getRecReason(p) && !isCoreLocked(p));
+      for (const pkg of recs) {
+        if (!isGms(pkg)) {
+          restricted.add(pkg);
+          priority.delete(pkg);
+        }
+      }
+      await saveLists();
+      render();
+    });
+
+    document.querySelectorAll(".tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeTab = btn.dataset.tab;
+        render();
+      });
+    });
+
+    async function init() {
+      const devRes = await runShell(
+        `printf "%s|%s|%s|%s|%s" "$(getprop ro.product.manufacturer)" "$(getprop ro.product.model)" "$(getprop ro.product.device)" "$(getprop ro.build.version.release)" "$(getprop ro.build.version.sdk)"`
+      );
+      const [mfg = "", model = "", code = "", rel = "", sdk = ""] = devRes.stdout.trim().split("|");
+      document.getElementById("devName").textContent = [mfg, model].filter(Boolean).join(" ") || "Tidak terdeteksi";
+      document.getElementById("devCode").textContent = code || "Tidak terdeteksi";
+      document.getElementById("devAndroid").textContent = rel ? `Android ${rel} (SDK ${sdk || "-"})` : "Tidak terdeteksi";
+
+      const uRes = await runShell("pm list packages -3 | sed 's/package://g' | sort");
+      userPkgs = new Set(uRes.stdout.split("\n").map(s => s.trim()).filter(Boolean));
+
+      const sResAll = await runShell("pm list packages -s | sed 's/package://g' | sort");
+      sysPkgs = new Set(sResAll.stdout.split("\n").map(s => s.trim()).filter(Boolean));
+
+      allPkgs = [...new Set([...userPkgs, ...sysPkgs])].sort();
+
+      const rRes = await runShell(`cat ${DIR}/restricted.list 2>/dev/null`);
+      restricted = new Set(rRes.stdout.split("\n").map(s => s.trim()).filter(Boolean));
+
+      const pRes = await runShell(`cat ${DIR}/priority.list 2>/dev/null`);
+      priority = new Set(pRes.stdout.split("\n").map(s => s.trim()).filter(Boolean));
+
+      const sRes = await runShell(`cat ${DIR}/settings.conf 2>/dev/null`);
+      document.getElementById("tglEnable").checked = !sRes.stdout.includes("ENABLED=0");
+      document.getElementById("tglFg").checked = !sRes.stdout.includes("PRIORITIZE_FG=0");
+      document.getElementById("tglBucket").checked = !sRes.stdout.includes("AUTO_BUCKET=0");
+
+      const fgRes = await runShell(`cat ${DIR}/foreground.txt 2>/dev/null`);
+      document.getElementById("fgInfo").textContent = "Foreground: " + (fgRes.stdout.trim() || "menunggu");
+
+      const memRes = await runShell(`awk '/MemAvailable/{printf "%.1f GB avail", $2/1048576}' /proc/meminfo`);
+      document.getElementById("memInfo").textContent = "RAM: " + (memRes.stdout.trim() || "-");
+
+      ["tglEnable","tglFg","tglBucket"].forEach(id =>
+        document.getElementById(id).addEventListener("change", saveSettings)
+      );
+      document.getElementById("search").addEventListener("input", render);
+      render();
+    }
+    init();
+  </script>
+</body>
+</html>
